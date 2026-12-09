@@ -1,1 +1,285 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>VegaBank</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+--bg:#080808;--card:#151515;--yellow:#ffd600;
+--text:#fff;--gray:#929292;--border:#292929;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+.app{max-width:480px;margin:auto;padding:22px 17px 110px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.logo{font-size:27px;font-weight:800}
+.logo span{color:var(--yellow)}
+.online{color:#45d483;font-size:12px}
+.screen{display:none}
+.screen.active{display:block}
+h2{font-size:24px;margin-bottom:20px}
+h3{font-size:17px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:17px;padding:19px;margin-bottom:14px}
+.muted,small{color:var(--gray)}
+.balance{font-size:33px;font-weight:bold;margin:14px 0}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.action{padding:17px;background:var(--card);color:white;border:1px solid var(--border);border-radius:13px;text-align:left}
+.action b{color:var(--yellow);font-size:23px}
+button{cursor:pointer;font-weight:bold}
+.primary{width:100%;padding:15px;border:0;border-radius:11px;background:var(--yellow);color:#080808;margin-top:15px}
+.secondary{width:100%;padding:14px;background:#222;color:white;border:1px solid var(--border);border-radius:10px;margin-top:10px}
+input,select{width:100%;padding:15px;margin-top:9px;background:#101010;color:white;border:1px solid #383838;border-radius:10px}
+label{display:block;color:var(--gray);margin-top:17px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--border);gap:10px}
+.row:last-child{border:0}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:#111;border-top:1px solid var(--border);padding:12px 3px 18px;z-index:5}
+.nav button{background:none;border:0;color:var(--gray);font-size:11px;padding:5px 0}
+.nav button.active{color:var(--yellow)}
+.nav b{display:block;font-size:19px;margin-bottom:5px}
+.status{padding:13px;border-radius:10px;background:#191919;color:var(--gray);font-size:12px;margin-top:15px}
+.green{color:#45d483}
+.yellow{color:var(--yellow)}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">Vega<span>Bank</span></div>
+<div class="online">● ONLINE</div>
+</header>
+
+<section id="home" class="screen active">
+<div class="card">
+<div class="muted">Общий баланс</div>
+<div class="balance" id="balance">25 000 ₴</div>
+<div class="muted">Ваши виртуальные средства</div>
+</div>
+
+<div class="actions">
+<button class="action" onclick="openTab('transfers')"><b>↗</b><br>Переводы</button>
+<button class="action" onclick="openTab('accounts')"><b>＋</b><br>Мои счета</button>
+<button class="action" onclick="openTab('loans')"><b>▤</b><br>Кредиты</button>
+<button class="action" onclick="openTab('history')"><b>◷</b><br>История</button>
+</div>
+
+<div class="card">
+<h3>Последние операции</h3>
+<div id="recent" class="muted">Операций пока нет</div>
+</div>
+</section>
+
+<section id="accounts" class="screen">
+<h2>Мои счета</h2>
+<div id="accountsList"></div>
+<button class="primary" onclick="addAccount()">＋ Создать счёт</button>
+</section>
+
+<section id="transfers" class="screen">
+<h2>Переводы</h2>
+<div class="card">
+<h3>Новый перевод</h3>
+<label>Счёт отправителя</label>
+<select id="fromAccount"></select>
+<label>Получатель (ID)</label>
+<input id="recipient" placeholder="Введите ID получателя">
+<label>Сумма (UAH)</label>
+<input id="amount" type="number" min="1" placeholder="100">
+<button class="primary" onclick="createTransfer()">Продолжить</button>
+<p class="muted" style="margin-top:12px;font-size:12px">Тестовый перевод внутри демо-аккаунта. Реальные деньги не переводятся.</p>
+</div>
+</section>
+
+<section id="loans" class="screen">
+<h2>Кредиты</h2>
+<div class="card">
+<h3>Кредитные предложения</h3>
+<div class="row"><span>Мини-кредит</span><b class="yellow">1 000 ₴</b></div>
+<div class="row"><span>Стандарт</span><b class="yellow">5 000 ₴</b></div>
+<div class="row"><span>Максимум</span><b class="yellow">10 000 ₴</b></div>
+<p class="muted" style="margin-top:15px;font-size:12px">Демонстрационные предложения. Не являются реальными кредитами.</p>
+</div>
+</section>
+
+<section id="history" class="screen">
+<h2>История операций</h2>
+<div class="card" id="historyList">Операций пока нет</div>
+</section>
+
+<section id="profile" class="screen">
+<h2>Профиль</h2>
+<div class="card">
+<h3 id="userName">Пользователь VegaBank</h3>
+<p class="muted" id="userId">Гостевой аккаунт</p>
+<div class="row"><span>Статус</span><b class="green">Активен</b></div>
+<div class="row"><span>Версия</span><b>1.1.0</b></div>
+</div>
+<div class="card">
+<h3>О банке</h3>
+<p class="muted">VegaBank — виртуальный банковский проект.</p>
+</div>
+<button class="secondary" onclick="resetDemo()">Сбросить демо-данные</button>
+</section>
+
+<div class="status" id="status">VegaBank 1.1.0 · Демо-режим</div>
+</div>
+
+<nav class="nav">
+<button class="active" onclick="openTab('home',this)"><b>⌂</b>Главная</button>
+<button onclick="openTab('transfers',this)"><b>⇄</b>Переводы</button>
+<button onclick="openTab('loans',this)"><b>▤</b>Кредиты</button>
+<button onclick="openTab('history',this)"><b>◷</b>История</button>
+<button onclick="openTab('profile',this)"><b>♙</b>Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){
+tg.ready();
+tg.expand();
+tg.setHeaderColor('#080808');
+tg.setBackgroundColor('#080808');
+}
+
+const defaultData={
+accounts:[{id:'VB-001',currency:'UAH',balance:25000}],
+history:[]
+};
+
+function load(){
+try{
+const saved=localStorage.getItem('vegabank_demo');
+return saved?JSON.parse(saved):structuredClone(defaultData);
+}catch(e){
+return structuredClone(defaultData);
+}
+}
+
+let data=load();
+
+function save(){
+localStorage.setItem('vegabank_demo',JSON.stringify(data));
+}
+
+function money(value){
+return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(value)+' ₴';
+}
+
+function openTab(id,button){
+document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+if(button)button.classList.add('active');
+else{
+const index=['home','transfers','loans','history','profile'].indexOf(id);
+document.querySelectorAll('.nav button')[index]?.classList.add('active');
+}
+render();
+}
+
+function render(){
+const total=data.accounts.reduce((s,a)=>s+a.balance,0);
+document.getElementById('balance').textContent=money(total);
+
+document.getElementById('accountsList').innerHTML=data.accounts.map(a=>`
+<div class="card">
+<div class="row"><span>${a.currency}</span><b>${money(a.balance)}</b></div>
+<small>ID счёта: ${a.id}</small>
+</div>`).join('');
+
+document.getElementById('fromAccount').innerHTML=data.accounts.map(a=>
+`<option value="${a.id}">${a.id} — ${money(a.balance)}</option>`
+).join('');
+
+const historyHTML=data.history.map(t=>`
+<div class="row">
+<div>${t.description}<br><small>${t.date}</small></div>
+<b class="${t.type==='in'?'green':''}">${t.type==='in'?'+':'−'}${money(t.amount)}</b>
+</div>`).join('')||'<p class="muted">Операций пока нет</p>';
+
+document.getElementById('historyList').innerHTML=historyHTML;
+document.getElementById('recent').innerHTML=data.history.slice(0,3).map(t=>`
+<div class="row">${t.description}<b>${money(t.amount)}</b></div>
+`).join('')||'Операций пока нет';
+
+if(tg?.initDataUnsafe?.user){
+const u=tg.initDataUnsafe.user;
+document.getElementById('userName').textContent=
+[u.first_name,u.last_name].filter(Boolean).join(' ')||'Пользователь';
+document.getElementById('userId').textContent='Telegram ID: '+u.id;
+}
+}
+
+function addAccount(){
+const id='VB-'+Math.floor(100+Math.random()*900);
+data.accounts.push({id,currency:'UAH',balance:0});
+save();
+render();
+alert('Счёт создан: '+id);
+}
+
+function createTransfer(){
+const account=data.accounts.find(a=>a.id===document.getElementById('fromAccount').value);
+const recipient=document.getElementById('recipient').value.trim();
+const amount=Number(document.getElementById('amount').value);
+
+if(!account||!recipient||!Number.isFinite(amount)||amount<=0){
+alert('Проверьте введённые данные.');
+return;
+}
+
+if(recipient===account.id){
+alert('Нельзя переводить самому себе.');
+return;
+}
+
+if(amount>account.balance){
+alert('Недостаточно средств.');
+return;
+}
+
+if(!confirm('Создать тестовый перевод на '+money(amount)+'?'))return;
+
+account.balance-=amount;
+data.history.unshift({
+description:'Перевод: '+recipient,
+amount,
+date:new Date().toLocaleString('ru-RU'),
+type:'out'
+});
+
+save();
+render();
+document.getElementById('recipient').value='';
+document.getElementById('amount').value='';
+alert('Тестовый перевод выполнен.');
+openTab('history');
+}
+
+function resetDemo(){
+if(!confirm('Сбросить все демо-данные?'))return;
+data=structuredClone(defaultData);
+save();
+render();
+openTab('home');
+}
+
+render();
+</script>
+
+<script>
+if (window.Telegram && window.Telegram.WebApp) {
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#101827');
+    tg.setBackgroundColor('#101827');
+}
+</script>
+
+</body>
+</html>
